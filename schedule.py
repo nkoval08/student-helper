@@ -1165,6 +1165,23 @@ def check_schedule_times():
     except OSError:
         show_error("Не удалось прочитать файл.")
 
+def check_full_schedule():
+    show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
+
+    print("\n1. Проверка файла:")
+    check_schedule_file()
+
+    print("\n2. Проверка заполнения занятий:")
+    validate_schedule()
+
+    print("\n3. Проверка дней недели:")
+    check_schedule_days()
+
+    print("\n4. Проверка времени:")
+    check_schedule_times()
+
+    show_success("Полная проверка расписания завершена!")
+
 def change_lesson_time():
     if not schedule:
         show_warning("Расписание пока пустое.")
@@ -1338,6 +1355,7 @@ def schedule_menu():
         print("25. Проверить правильность занятий")
         print("26. Проверить дни недели")
         print("27. Проверить время занятий")
+        print("28. Полная проверка расписания")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1396,6 +1414,8 @@ def schedule_menu():
             check_schedule_days()
         elif choice == "27":
             check_schedule_times()
+        elif choice == "28":
+            check_full_schedule()
         elif choice == "0":
             break
         else:
