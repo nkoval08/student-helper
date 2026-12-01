@@ -1165,6 +1165,60 @@ def check_schedule_times():
     except OSError:
         show_error("Не удалось прочитать файл.")
 
+
+def check_schedule_subjects():
+    if not DATA_FILE.exists():
+        show_warning("Файл расписания пока не создан.")
+        return
+
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if not isinstance(data, list):
+            show_error("Расписание должно быть списком.")
+            return
+
+        errors = []
+
+        for number, lesson in enumerate(data, start=1):
+            if not isinstance(lesson, dict):
+                continue
+
+            subject = lesson.get("subject")
+
+            if not isinstance(subject, str):
+                errors.append(
+                    f"Занятие №{number}: название предмета должно быть текстом."
+                )
+                continue
+
+            if not subject.strip():
+                errors.append(
+                    f"Занятие №{number}: название предмета не указано."
+                )
+            elif subject != subject.strip():
+                errors.append(
+                    f"Занятие №{number}: уберите лишние пробелы "
+                    "в названии предмета."
+                )
+
+        show_title("ПРОВЕРКА НАЗВАНИЙ ПРЕДМЕТОВ")
+
+        if errors:
+            for error in errors:
+                show_error(error)
+
+            print(f"\nНайдено ошибок: {len(errors)}")
+        else:
+            show_success("Названия предметов заполнены правильно!")
+            print(f"Проверено занятий: {len(data)}")
+
+    except json.JSONDecodeError:
+        show_error("Файл расписания повреждён.")
+    except OSError:
+        show_error("Не удалось прочитать файл.")       
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1179,6 +1233,9 @@ def check_full_schedule():
 
     print("\n4. Проверка времени:")
     check_schedule_times()
+
+    print("\n5. Проверка названий предметов:")
+    check_schedule_subjects()
 
     show_success("Полная проверка расписания завершена!")
 
@@ -1356,6 +1413,7 @@ def schedule_menu():
         print("26. Проверить дни недели")
         print("27. Проверить время занятий")
         print("28. Полная проверка расписания")
+        print("29. Проверить названия предметов")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1416,6 +1474,8 @@ def schedule_menu():
             check_schedule_times()
         elif choice == "28":
             check_full_schedule()
+        elif choice == "29":
+            check_schedule_subjects()
         elif choice == "0":
             break
         else:
