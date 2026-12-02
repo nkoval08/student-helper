@@ -1219,6 +1219,48 @@ def check_schedule_subjects():
     except OSError:
         show_error("Не удалось прочитать файл.")       
 
+
+def sort_schedule():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    days_order = {
+        "понедельник": 1,
+        "вторник": 2,
+        "среда": 3,
+        "четверг": 4,
+        "пятница": 5,
+        "суббота": 6,
+        "воскресенье": 7
+    }
+
+    def get_sort_key(lesson):
+        if not isinstance(lesson, dict):
+            return (8, datetime.max)
+
+        day = lesson.get("day", "")
+        time = lesson.get("time", "")
+
+        if isinstance(day, str):
+            day_number = days_order.get(day.strip().lower(), 8)
+        else:
+            day_number = 8
+
+        try:
+            time_value = datetime.strptime(time, "%H:%M")
+        except (ValueError, TypeError):
+            time_value = datetime.max
+
+        return (day_number, time_value)
+
+    schedule.sort(key=get_sort_key)
+
+    save_schedule()
+
+    show_success("Расписание успешно отсортировано!")
+    show_schedule()
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1414,6 +1456,7 @@ def schedule_menu():
         print("27. Проверить время занятий")
         print("28. Полная проверка расписания")
         print("29. Проверить названия предметов")
+        print("30. Отсортировать расписание")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1476,6 +1519,8 @@ def schedule_menu():
             check_full_schedule()
         elif choice == "29":
             check_schedule_subjects()
+        elif choice == "30":
+            sort_schedule()
         elif choice == "0":
             break
         else:
