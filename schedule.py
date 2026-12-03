@@ -1261,6 +1261,49 @@ def sort_schedule():
     show_success("Расписание успешно отсортировано!")
     show_schedule()
 
+
+def show_schedule_summary():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    subjects = set()
+    days = set()
+    times = []
+
+    for lesson in schedule:
+        if not isinstance(lesson, dict):
+            continue
+
+        subject = lesson.get("subject")
+        day = lesson.get("day")
+        time = lesson.get("time")
+
+        if isinstance(subject, str) and subject.strip():
+            subjects.add(subject.strip().casefold())
+
+        if isinstance(day, str) and day.strip():
+            days.add(day.strip().casefold())
+
+        if isinstance(time, str):
+            try:
+                times.append(datetime.strptime(time, "%H:%M"))
+            except ValueError:
+                pass
+
+    show_title("СТАТИСТИКА РАСПИСАНИЯ")
+
+    print(f"Всего занятий: {len(schedule)}")
+    print(f"Разных предметов: {len(subjects)}")
+    print(f"Учебных дней: {len(days)}")
+
+    if times:
+        earliest = min(times).strftime("%H:%M")
+        latest = max(times).strftime("%H:%M")
+
+        print(f"Самое раннее начало: {earliest}")
+        print(f"Самое позднее начало: {latest}")
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1457,6 +1500,7 @@ def schedule_menu():
         print("28. Полная проверка расписания")
         print("29. Проверить названия предметов")
         print("30. Отсортировать расписание")
+        print("31. Статистика расписания")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1521,6 +1565,8 @@ def schedule_menu():
             check_schedule_subjects()
         elif choice == "30":
             sort_schedule()
+        elif choice == "31":
+            show_schedule_summary()
         elif choice == "0":
             break
         else:
