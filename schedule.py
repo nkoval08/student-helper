@@ -1304,6 +1304,57 @@ def show_schedule_summary():
         print(f"Самое раннее начало: {earliest}")
         print(f"Самое позднее начало: {latest}")
 
+
+def show_schedule_workload():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    days_order = [
+        "Понедельник",
+        "Вторник",
+        "Среда",
+        "Четверг",
+        "Пятница",
+        "Суббота",
+        "Воскресенье"
+    ]
+
+    counts = {day: 0 for day in days_order}
+
+    for lesson in schedule:
+        if not isinstance(lesson, dict):
+            continue
+
+        day = lesson.get("day")
+
+        if isinstance(day, str):
+            for day_name in days_order:
+                if day.strip().casefold() == day_name.casefold():
+                    counts[day_name] += 1
+                    break
+
+    show_title("ЗАГРУЖЕННОСТЬ ПО ДНЯМ")
+
+    for day, count in counts.items():
+        bar = "■" * count
+        print(f"{day:15} | {bar} ({count})")
+
+    max_count = max(counts.values())
+
+    if max_count == 0:
+        show_warning("Не удалось найти занятия с правильными днями.")
+        return
+
+    busiest_days = [
+        day for day, count in counts.items()
+        if count == max_count
+    ]
+
+    print()
+    print("Самый загруженный день:", ", ".join(busiest_days))
+    print("Количество занятий:", max_count)
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1501,6 +1552,7 @@ def schedule_menu():
         print("29. Проверить названия предметов")
         print("30. Отсортировать расписание")
         print("31. Статистика расписания")
+        print("32. Загруженность по дням недели")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1567,6 +1619,8 @@ def schedule_menu():
             sort_schedule()
         elif choice == "31":
             show_schedule_summary()
+        elif choice == "32":
+            show_schedule_workload()
         elif choice == "0":
             break
         else:
