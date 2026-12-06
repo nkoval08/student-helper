@@ -1355,6 +1355,58 @@ def show_schedule_workload():
     print("Самый загруженный день:", ", ".join(busiest_days))
     print("Количество занятий:", max_count)
 
+
+def show_free_days():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    days_order = [
+        "Понедельник",
+        "Вторник",
+        "Среда",
+        "Четверг",
+        "Пятница",
+        "Суббота",
+        "Воскресенье"
+    ]
+
+    busy_days = set()
+
+    for lesson in schedule:
+        if not isinstance(lesson, dict):
+            continue
+
+        day = lesson.get("day")
+
+        if isinstance(day, str):
+            for day_name in days_order:
+                if day.strip().casefold() == day_name.casefold():
+                    busy_days.add(day_name)
+                    break
+
+    if not busy_days:
+        show_warning("Не удалось определить учебные дни.")
+        return
+
+    free_days = [
+        day for day in days_order
+        if day not in busy_days
+    ]
+
+    show_title("СВОБОДНЫЕ ДНИ")
+
+    if free_days:
+        print("У тебя нет занятий в следующие дни:\n")
+
+        for day in free_days:
+            print(f"✅ {day}")
+
+        print(f"\nВсего свободных дней: {len(free_days)}")
+    else:
+        show_success("Свободных дней на неделе нет.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1553,6 +1605,7 @@ def schedule_menu():
         print("30. Отсортировать расписание")
         print("31. Статистика расписания")
         print("32. Загруженность по дням недели")
+        print("33. Показать свободные дни")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1621,6 +1674,8 @@ def schedule_menu():
             show_schedule_summary()
         elif choice == "32":
             show_schedule_workload()
+        elif choice == "33":
+            show_free_days()
         elif choice == "0":
             break
         else:
