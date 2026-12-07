@@ -1407,6 +1407,75 @@ def show_free_days():
         show_success("Свободных дней на неделе нет.")
 
 
+def export_schedule_report():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    days_order = [
+        "Понедельник",
+        "Вторник",
+        "Среда",
+        "Четверг",
+        "Пятница",
+        "Суббота",
+        "Воскресенье"
+    ]
+
+    counts = {day: 0 for day in days_order}
+    subjects = set()
+
+    for lesson in schedule:
+        if not isinstance(lesson, dict):
+            continue
+
+        day = lesson.get("day")
+        subject = lesson.get("subject")
+
+        if not isinstance(day, str):
+            continue
+
+        for day_name in days_order:
+            if day.strip().casefold() == day_name.casefold():
+                counts[day_name] += 1
+
+                if isinstance(subject, str) and subject.strip():
+                    subjects.add(subject.strip().casefold())
+
+                break
+
+    total_lessons = sum(counts.values())
+    busy_days = sum(1 for count in counts.values() if count > 0)
+
+    average = total_lessons / busy_days if busy_days > 0 else 0
+
+    report = [
+        "ОТЧЁТ ПО УЧЕБНОМУ РАСПИСАНИЮ",
+        "=" * 35,
+        f"Всего занятий: {total_lessons}",
+        f"Количество предметов: {len(subjects)}",
+        f"Учебных дней: {busy_days}",
+        f"Среднее количество занятий за день: {average:.1f}",
+        "",
+        "ЗАГРУЖЕННОСТЬ ПО ДНЯМ:"
+    ]
+
+    for day, count in counts.items():
+        report.append(f"{day}: {count} занятий")
+
+    report_file = Path(__file__).resolve().parent / "schedule_report.txt"
+
+    try:
+        with open(report_file, "w", encoding="utf-8") as file:
+            file.write("\n".join(report))
+
+        show_success("Отчёт успешно сохранён!")
+        print(f"Путь к файлу: {report_file}")
+
+    except OSError:
+        show_error("Не удалось сохранить отчёт.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1606,6 +1675,7 @@ def schedule_menu():
         print("31. Статистика расписания")
         print("32. Загруженность по дням недели")
         print("33. Показать свободные дни")
+        print("34. Сохранить отчёт по расписанию в TXT")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1676,6 +1746,8 @@ def schedule_menu():
             show_schedule_workload()
         elif choice == "33":
             show_free_days()
+        elif choice == "34":
+            export_schedule_report()
         elif choice == "0":
             break
         else:
