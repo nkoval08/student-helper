@@ -1,4 +1,4 @@
-
+import csv
 import json
 from pathlib import Path
 from datetime import datetime
@@ -1476,6 +1476,46 @@ def export_schedule_report():
         show_error("Не удалось сохранить отчёт.")
 
 
+def export_schedule_csv():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    export_file = (
+        Path(__file__).resolve().parent / "schedule_export.csv"
+    )
+
+    try:
+        with open(
+            export_file,
+            "w",
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
+
+            writer = csv.writer(file, delimiter=";")
+
+            writer.writerow([
+                "День недели",
+                "Время",
+                "Предмет"
+            ])
+
+            for lesson in schedule:
+                if isinstance(lesson, dict):
+                    writer.writerow([
+                        lesson.get("day", ""),
+                        lesson.get("time", ""),
+                        lesson.get("subject", "")
+                    ])
+
+        show_success("Расписание успешно экспортировано в CSV!")
+        print(f"Файл сохранён: {export_file}")
+
+    except OSError:
+        show_error("Не удалось создать CSV-файл.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1676,6 +1716,7 @@ def schedule_menu():
         print("32. Загруженность по дням недели")
         print("33. Показать свободные дни")
         print("34. Сохранить отчёт по расписанию в TXT")
+        print("35. Экспортировать расписание в CSV")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1748,6 +1789,8 @@ def schedule_menu():
             show_free_days()
         elif choice == "34":
             export_schedule_report()
+        elif choice == "35":
+            export_schedule_csv()
         elif choice == "0":
             break
         else:
