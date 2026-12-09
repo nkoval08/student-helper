@@ -1516,6 +1516,84 @@ def export_schedule_csv():
         show_error("Не удалось создать CSV-файл.")
 
 
+def import_schedule_csv():
+    import_file = (
+        Path(__file__).resolve().parent / "schedule_export.csv"
+    )
+
+    if not import_file.exists():
+        show_warning("CSV-файл не найден.")
+        return
+
+    added = 0
+    skipped = 0
+
+    try:
+        with open(
+            import_file,
+            "r",
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
+
+            reader = csv.DictReader(file, delimiter=";")
+
+            required_columns = [
+                "День недели",
+                "Время",
+                "Предмет"
+            ]
+
+            if reader.fieldnames != required_columns:
+                show_error("Неправильный формат CSV-файла.")
+                return
+
+            for row in reader:
+                day = (row.get("День недели") or "").strip()
+                time = (row.get("Время") or "").strip()
+                subject = (row.get("Предмет") or "").strip()
+
+                if not day or not time or not subject:
+                    skipped += 1
+                    continue
+
+                try:
+                    datetime.strptime(time, "%H:%M")
+                except ValueError:
+                    skipped += 1
+                    continue
+
+                duplicate = any(
+                    isinstance(lesson, dict)
+                    and str(lesson.get("day", "")).strip().casefold()
+                    == day.casefold()
+                    and str(lesson.get("time", "")).strip() == time
+                    for lesson in schedule
+                )
+
+                if duplicate:
+                    skipped += 1
+                    continue
+
+                schedule.append({
+                    "day": day,
+                    "time": time,
+                    "subject": subject
+                })
+
+                added += 1
+
+        if added > 0:
+            save_schedule()
+
+        show_title("РЕЗУЛЬТАТ ИМПОРТА")
+        show_success(f"Добавлено занятий: {added}")
+        print(f"Пропущено записей: {skipped}")
+
+    except (OSError, csv.Error, UnicodeDecodeError):
+        show_error("Не удалось прочитать CSV-файл.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1717,6 +1795,7 @@ def schedule_menu():
         print("33. Показать свободные дни")
         print("34. Сохранить отчёт по расписанию в TXT")
         print("35. Экспортировать расписание в CSV")
+        print("36. Импортировать расписание из CSV")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1791,6 +1870,8 @@ def schedule_menu():
             export_schedule_report()
         elif choice == "35":
             export_schedule_csv()
+        elif choice == "36":
+            import_schedule_csv()
         elif choice == "0":
             break
         else:
