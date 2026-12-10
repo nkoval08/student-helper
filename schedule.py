@@ -1594,6 +1594,29 @@ def import_schedule_csv():
         show_error("Не удалось прочитать CSV-файл.")
 
 
+def create_dated_backup():
+    if not DATA_FILE.exists():
+        show_warning("Файл расписания пока не создан.")
+        return
+
+    backup_folder = Path(__file__).resolve().parent / "backups"
+
+    try:
+        backup_folder.mkdir(exist_ok=True)
+
+        current_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
+
+        backup_file = backup_folder / f"schedule_backup_{current_time}.json"
+
+        shutil.copy2(DATA_FILE, backup_file)
+
+        show_success("Новая резервная копия создана!")
+        print(f"Файл сохранён: {backup_file}")
+
+    except OSError:
+        show_error("Не удалось создать резервную копию.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1796,6 +1819,7 @@ def schedule_menu():
         print("34. Сохранить отчёт по расписанию в TXT")
         print("35. Экспортировать расписание в CSV")
         print("36. Импортировать расписание из CSV")
+        print("37. Создать резервную копию с датой")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1872,6 +1896,8 @@ def schedule_menu():
             export_schedule_csv()
         elif choice == "36":
             import_schedule_csv()
+        elif choice == "37":
+            create_dated_backup()
         elif choice == "0":
             break
         else:
