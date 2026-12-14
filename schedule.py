@@ -1617,6 +1617,72 @@ def create_dated_backup():
         show_error("Не удалось создать резервную копию.")
 
 
+def restore_dated_backup():
+    global schedule
+
+    backup_folder = Path(__file__).resolve().parent / "backups"
+
+    if not backup_folder.exists():
+        show_warning("Папка с резервными копиями не найдена.")
+        return
+
+    backup_files = sorted(
+        backup_folder.glob("schedule_backup_*.json"),
+        reverse=True
+    )
+
+    if not backup_files:
+        show_warning("Резервных копий с датой пока нет.")
+        return
+
+    show_title("ВЫБОР РЕЗЕРВНОЙ КОПИИ")
+
+    for number, backup_file in enumerate(backup_files, start=1):
+        print(f"{number}. {backup_file.name}")
+
+    try:
+        choice = int(input("\nВведите номер копии: "))
+
+        if choice < 1 or choice > len(backup_files):
+            show_error("Неверный номер копии.")
+            return
+
+        selected_file = backup_files[choice - 1]
+
+        confirm = input(
+            "\nВосстановить эту копию? "
+            "Текущее расписание будет заменено. (да/нет): "
+        ).strip().lower()
+
+        if confirm != "да":
+            show_warning("Восстановление отменено.")
+            return
+
+        with open(selected_file, "r", encoding="utf-8") as file:
+            backup_data = json.load(file)
+
+        if not isinstance(backup_data, list):
+            show_error("Резервная копия имеет неправильный формат.")
+            return
+
+        for lesson in backup_data:
+            if not isinstance(lesson, dict):
+                show_error("В резервной копии обнаружена ошибка.")
+                return
+
+        schedule = backup_data
+        save_schedule()
+
+        show_success("Расписание восстановлено!")
+        print(f"Использована копия: {selected_file.name}")
+
+    except ValueError:
+        show_error("Введите номер копии.")
+
+    except (OSError, json.JSONDecodeError):
+        show_error("Не удалось восстановить резервную копию.")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1820,6 +1886,7 @@ def schedule_menu():
         print("35. Экспортировать расписание в CSV")
         print("36. Импортировать расписание из CSV")
         print("37. Создать резервную копию с датой")
+        print("38. Восстановить выбранную резервную копию")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1898,6 +1965,8 @@ def schedule_menu():
             import_schedule_csv()
         elif choice == "37":
             create_dated_backup()
+        elif choice == "38":
+            restore_dated_backup()
         elif choice == "0":
             break
         else:
