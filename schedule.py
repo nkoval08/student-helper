@@ -1683,6 +1683,55 @@ def restore_dated_backup():
         show_error("Не удалось восстановить резервную копию.")
 
 
+def remove_duplicate_lessons():
+    if not schedule:
+        show_warning("Расписание пока пустое.")
+        return
+
+    seen = set()
+    unique_schedule = []
+    removed = 0
+
+    for lesson in schedule:
+        if not isinstance(lesson, dict):
+            unique_schedule.append(lesson)
+            continue
+
+        day = lesson.get("day")
+        time = lesson.get("time")
+        subject = lesson.get("subject")
+
+        if not all(
+            isinstance(value, str) and value.strip()
+            for value in (day, time, subject)
+        ):
+            unique_schedule.append(lesson)
+            continue
+
+        key = (
+            day.strip().casefold(),
+            time.strip(),
+            subject.strip().casefold()
+        )
+
+        if key in seen:
+            removed += 1
+        else:
+            seen.add(key)
+            unique_schedule.append(lesson)
+
+    if removed == 0:
+        show_success("Повторяющихся занятий не найдено!")
+        return
+
+    schedule[:] = unique_schedule
+    save_schedule()
+
+    show_success("Повторяющиеся занятия удалены!")
+    print(f"Удалено дубликатов: {removed}")
+    print(f"Осталось занятий: {len(schedule)}")
+
+
 def check_full_schedule():
     show_title("ПОЛНАЯ ПРОВЕРКА РАСПИСАНИЯ")
 
@@ -1887,6 +1936,7 @@ def schedule_menu():
         print("36. Импортировать расписание из CSV")
         print("37. Создать резервную копию с датой")
         print("38. Восстановить выбранную резервную копию")
+        print("39. Удалить повторяющиеся занятия")
         print("0. Назад")
 
         choice = input("\nВыберите пункт: ")
@@ -1967,6 +2017,8 @@ def schedule_menu():
             create_dated_backup()
         elif choice == "38":
             restore_dated_backup()
+        elif choice == "39":
+            remove_duplicate_lessons()
         elif choice == "0":
             break
         else:
